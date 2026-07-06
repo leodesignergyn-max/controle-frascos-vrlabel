@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Frasco</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --sidebar-bg: #0f1c2e;
+      --sidebar-mid: #162437;
+      --sidebar-border: #1e3348;
+      --accent-blue: #00aaff;
+      --accent-green: #00e5a0;
+      --accent-orange: #ff6b2b;
+      --accent-yellow: #ffc107;
+      --danger: #ff3b3b;
+      --danger-glow: rgba(255,59,59,0.35);
+      --warning: #ff9800;
+      --warning-glow: rgba(255,152,0,0.3);
+      --surface: #ffffff;
+      --surface2: #f4f8ff;
+      --border: #dce8f5;
+      --text: #0d1f33;
+      --muted: #5a7490;
+      --shadow: 0 20px 50px rgba(15,28,46,0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--surface2);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── LAYOUT ── */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      padding: 32px 24px;
+      gap: 24px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-blue), #0066cc);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: transparent;
+      color: rgba(255,255,255,0.6);
+      border: 1px solid transparent;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+    }
+
+    .nav-btn.active {
+      background: rgba(0,170,255,0.14);
+      border-color: rgba(0,170,255,0.3);
+      color: var(--accent-blue);
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 1.1rem;
+      width: 22px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .side-info {
+      background: rgba(0,170,255,0.12);
+      border: 1px solid rgba(0,170,255,0.4);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 0 18px rgba(0,170,255,0.08);
+    }
+
+    .side-info h4 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-blue);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .side-info h4::before {
+      content: '💡';
+      font-size: 0.9rem;
+    }
+
+    .side-info p {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.88);
+      line-height: 1.65;
+    }
+
+    .side-info strong {
+      color: #fff;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .page-header h1 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .page-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* ── DEADLINE BANNER (ALERTA VIVO) ── */
+    .deadline-banner {
+      display: none;
+      border-radius: 18px;
+      padding: 20px 24px;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      animation: pulse-border 1.8s ease-in-out infinite;
+    }
+
+    .deadline-banner.warning {
+      display: flex;
+      background: linear-gradient(135deg, rgba(255,152,0,0.12), rgba(255,152,0,0.06));
+      border: 2px solid var(--warning);
+      box-shadow: 0 0 24px var(--warning-glow), inset 0 0 40px rgba(255,152,0,0.04);
+    }
+
+    .deadline-banner.danger {
+      display: flex;
+      background: linear-gradient(135deg, rgba(255,59,59,0.14), rgba(255,59,59,0.06));
+      border: 2px solid var(--danger);
+      box-shadow: 0 0 32px var(--danger-glow), inset 0 0 40px rgba(255,59,59,0.05);
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 24px var(--warning-glow); }
+      50% { box-shadow: 0 0 44px var(--warning-glow), 0 0 8px var(--warning); }
+    }
+
+    .deadline-banner.danger {
+      animation-name: pulse-border-danger;
+    }
+
+    @keyframes pulse-border-danger {
+      0%, 100% { box-shadow: 0 0 28px var(--danger-glow); }
+      50% { box-shadow: 0 0 56px var(--danger-glow), 0 0 12px var(--danger); }
+    }
+
+    .banner-icon {
+      font-size: 2.2rem;
+      flex-shrink: 0;
+      animation: shake 2.5s ease-in-out infinite;
+    }
+
+    @keyframes shake {
+      0%, 90%, 100% { transform: rotate(0deg); }
+      92% { transform: rotate(-12deg); }
+      96% { transform: rotate(12deg); }
+    }
+
+    .banner-text strong {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.1rem;
+      display: block;
+    }
+
+    .banner-text.warning strong { color: var(--warning); }
+    .banner-text.danger strong { color: var(--danger); }
+
+    .banner-text p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .days-pill {
+      margin-left: auto;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      border: 2px solid currentColor;
+    }
+
+    .days-pill.warning { color: var(--warning); background: rgba(255,152,0,0.1); }
+    .days-pill.danger  { color: var(--danger);  background: rgba(255,59,59,0.1); }
+
+    /* ── CARD/PANEL ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 24px 28px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-header h2 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-body {
+      padding: 24px 28px 28px;
+    }
+
+    /* ── STATUS BADGE NO FORM ── */
+    .form-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 22px;
+    }
+
+    .form-status-row .label {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .form-status-row strong {
+      font-size: 0.95rem;
+      display: block;
+    }
+
+    .status-badge {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      border: 1.5px solid var(--border);
+      background: #eaf4ff;
+      color: #1a6fa8;
+    }
+
+    .status-badge.warning {
+      background: #fff4e0;
+      color: #b36200;
+      border-color: #ffb74d;
+    }
+
+    .status-badge.danger {
+      background: #ffe5e5;
+      color: #c0392b;
+      border-color: #ff6b6b;
+      font-weight: 800;
+    }
+
+    /* ── FORM ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #2a3f55;
+      letter-spacing: 0.01em;
+    }
+
+    input, textarea {
+      width: 100%;
+      border: 1.5px solid #d4e3f0;
+      background: #f8fafd;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 0.95rem;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    textarea { min-height: 95px; resize: vertical; }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent-blue);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(0,170,255,0.12);
+    }
+
+    /* ── ACTIONS ── */
+    .actions {
+      margin-top: 24px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 22px;
+      font-size: 0.92rem;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover { transform: translateY(-2px); opacity: 0.92; }
+    .btn:active { transform: translateY(0); }
+
+    .btn-save    { background: linear-gradient(135deg, #00aaff, #0066cc); box-shadow: 0 6px 20px rgba(0,102,204,0.28); }
+    .btn-records { background: linear-gradient(135deg, #7c3aed, #5b21b6); box-shadow: 0 6px 20px rgba(91,33,182,0.28); }
+    .btn-clear   { background: linear-gradient(135deg, #ff6b2b, #e53935); box-shadow: 0 6px 20px rgba(229,57,53,0.25); }
+    .btn-print   { background: linear-gradient(135deg, #00897b, #00695c); box-shadow: 0 6px 20px rgba(0,105,92,0.25); }
+    .btn-export  { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 6px 20px rgba(217,119,6,0.25); }
+    .btn-search  { background: linear-gradient(135deg, #0f766e, #0d9488); box-shadow: 0 6px 20px rgba(13,148,136,0.25); }
+    .btn-delete-toggle { background: linear-gradient(135deg, #ef4444, #b91c1c); box-shadow: 0 6px 20px rgba(185,28,28,0.28); }
+    .btn-archive { background: linear-gradient(135deg, #64748b, #334155); box-shadow: 0 6px 20px rgba(51,65,85,0.25); }
+    .btn-restore { background: linear-gradient(135deg, #16a34a, #15803d); box-shadow: 0 6px 20px rgba(21,128,61,0.25); }
+    .btn-delete-toggle.active { background: linear-gradient(135deg, #6b7280, #374151); box-shadow: 0 6px 20px rgba(55,65,81,0.25); }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      box-shadow: none;
+    }
+    .btn-outline:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+    /* ── REGISTROS / TABLE ── */
+    #section-records { display: none; }
+
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr auto auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .filters-bar .field { gap: 5px; }
+
+    .records-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead th {
+      background: var(--sidebar-bg);
+      color: rgba(255,255,255,0.85);
+      padding: 13px 16px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    thead th:first-child { border-radius: 14px 0 0 0; }
+    thead th:last-child  { border-radius: 0 14px 0 0; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: #f0f6ff; }
+    tbody tr.row-archived { background: #f8fafc; opacity: .88; }
+    tbody tr.row-archived:hover { background: #eef2f7; }
+    tbody tr:last-child { border-bottom: 0; }
+
+    td {
+      padding: 13px 16px;
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    .td-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .td-badge.ok      { background: #e0faf2; color: #0a6c45; border: 1px solid #68d9af; }
+    .td-badge.warning { background: #fff4e0; color: #9a5700; border: 1px solid #ffb74d; }
+    .td-badge.archived { background: #e2e8f0; color: #334155; border: 1.5px solid #94a3b8; font-weight: 800; }
+    .td-badge.danger  {
+      background: #ffe5e5;
+      color: #b91c1c;
+      border: 1.5px solid #ff6b6b;
+      font-weight: 800;
+      animation: badge-pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes badge-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,59,0.3); }
+      50% { box-shadow: 0 0 0 5px rgba(255,59,59,0); }
+    }
+
+    .td-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .td-dot.ok      { background: #10b981; }
+    .td-dot.warning { background: var(--warning); }
+    .td-dot.danger  { background: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 1rem; }
+
+    /* ── BUSCADOR DE ARQUIVO ── */
+    .file-finder {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .file-finder-header {
+      padding: 20px 28px;
+      background: linear-gradient(135deg, #0f1c2e, #162437);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .file-finder-header .ff-icon {
+      font-size: 1.5rem;
+    }
+
+    .file-finder-header h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .file-finder-header p {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.55);
+      margin-top: 2px;
+    }
+
+    .file-finder-body {
+      padding: 20px 28px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .file-finder-body input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .file-result {
+      margin: 0 28px 20px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface2);
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: none;
+    }
+
+    .file-result.show { display: block; }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #0f1c2e;
+      color: #fff;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+      border-left: 4px solid var(--accent-green);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.error { border-left-color: var(--danger); }
+
+    /* ── MODAL CONFIRM ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,28,46,0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9998;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 32px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 30px 80px rgba(15,28,46,0.25);
+      transform: scale(0.95);
+      transition: transform 0.25s;
+      text-align: center;
+    }
+
+    .modal-overlay.show .modal { transform: scale(1); }
+
+    .modal .modal-icon { font-size: 2.5rem; margin-bottom: 14px; }
+    .modal h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.2rem; margin-bottom: 10px; }
+    .modal p { color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      justify-content: center;
+    }
+
+    /* ── MODAL EDIÇÃO ── */
+    .modal-edit {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 36px;
+      max-width: 640px;
+      width: 94%;
+      box-shadow: 0 30px 80px rgba(15,28,46,0.28);
+      transform: scale(0.95);
+      transition: transform 0.25s;
+      text-align: left;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-overlay.show .modal-edit { transform: scale(1); }
+    .modal-edit h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.25rem; font-weight: 800; margin-bottom: 4px; color: var(--text); }
+    .modal-edit .edit-subtitle { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; }
+    .modal-edit .form-grid { margin-top: 0; }
+    .modal-edit .field label { font-size: 0.82rem; }
+    .btn-row {
+      background: transparent;
+      border: 1.5px solid #c8dff5;
+      color: #3b82f6;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-row:hover { background: #eff6ff; border-color: #3b82f6; }
+    .btn-edit-row { }
+    .btn-archive-row { color:#475569; border-color:#cbd5e1; }
+    .btn-archive-row:hover { background:#f1f5f9; border-color:#64748b; }
+    .btn-restore-row { color:#15803d; border-color:#86efac; }
+    .btn-restore-row:hover { background:#f0fdf4; border-color:#22c55e; }
+
+    /* ── PRINT ── */
+    @media print {
+      .sidebar, .page-header, .panel:first-of-type,
+      .records-toolbar, .filters-bar, .file-finder,
+      #toast, .modal-overlay { display: none !important; }
+      #section-records { display: block !important; }
+      .app { display: block; }
+      .main { padding: 0; }
+      .table-wrap { border: none; }
+      thead th { background: #1f2937 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { height: auto; position: static; flex-direction: row; flex-wrap: wrap; padding: 20px; }
+      .side-info { margin-top: 0; }
+      .main { padding: 20px 16px; }
+      .form-grid, .filters-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">📦</div>
+      <div class="brand-text">
+        <span>Controle interno</span>
+        Frasco
+      </div>
+    </div>
+
+    <nav class="side-nav">
+      <button class="nav-btn active" onclick="showSection('form')" id="nav-form">
+        <span class="nav-icon">✏️</span> Novo registro
+      </button>
+      <button class="nav-btn" onclick="showSection('records')" id="nav-records">
+        <span class="nav-icon">📋</span> Consultar registros
+      </button>
+      <button class="nav-btn" onclick="showSection('files')" id="nav-files">
+        <span class="nav-icon">🔍</span> Buscador de arquivos
+      </button>
+    </nav>
+
+    <div class="side-info">
+      <h4>Informação e Orientação</h4>
+      <p>Os frascos enviados deverão ter a <strong>Ordem de Produção (OP) aberta em até 3 meses</strong> após o envio.</p>
+      <p style="margin-top:10px;">Após esse prazo os frascos <strong>serão descartados</strong> sem possibilidade de reaproveitamento.</p>
+      <p style="margin-top:10px;color:#ffc107;font-weight:600;">⚠️ Atenção para evitar retrabalhos e prejuízos.</p>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <div>
+        <h1>Controle de Frasco</h1>
+        <p>Gerencie recebimentos, prazos e rastreabilidade dos frascos.</p>
+      </div>
+    </div>
+
+    <!-- ══ ALERTA DE PRAZO (aparece ao preencher data) ══ -->
+    <div id="deadlineBanner" class="deadline-banner">
+      <div class="banner-icon" id="bannerIcon">⚠️</div>
+      <div class="banner-text" id="bannerText">
+        <strong id="bannerTitle">Alerta de prazo</strong>
+        <p id="bannerDesc">Verifique o prazo deste frasco.</p>
+      </div>
+      <div class="days-pill" id="daysPill"></div>
+    </div>
+
+    <!-- ══ SEÇÃO: FORMULÁRIO ══ -->
+    <section id="section-form" class="panel">
+      <div class="panel-header">
+        <h2>✏️ Cadastro do frasco</h2>
+      </div>
+      <div class="panel-body">
+
+
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="data-chegada">📅 Data que o frasco chegou</label>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <input type="date" id="data-chegada" style="flex:1;min-width:150px" />
+              <div id="statusBadge" class="status-badge" style="white-space:nowrap;flex-shrink:0"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="colaborador">👤 Colaborador que recebeu</label>
+            <input type="text" id="colaborador" placeholder="Nome do colaborador" />
+          </div>
+          <div class="field full">
+            <label for="item">🏷️ Nome do item</label>
+            <input type="text" id="item" placeholder="Ex.: Frasco Âmbar 30ml" />
+          </div>
+          <div class="field">
+            <label for="representante">🤝 Nome do representante</label>
+            <input type="text" id="representante" placeholder="Nome do representante" />
+          </div>
+          <div class="field">
+            <label for="orcamento">🔢 Número do orçamento</label>
+            <input type="text" id="orcamento" placeholder="Ex.: 000123" />
+          </div>
+          <div class="field full">
+            <label for="observacoes">📝 Observações</label>
+            <textarea id="observacoes" placeholder="Informações adicionais sobre o frasco…"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-save" onclick="saveRecord()">💾 Salvar registro</button>
+          <button class="btn btn-records" onclick="showSection('records')">📋 Ver registros</button>
+          <button class="btn btn-clear" onclick="confirmClear()">🗑️ Limpar campos</button>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SEÇÃO: REGISTROS ══ -->
+    <section id="section-records" class="panel">
+      <div class="panel-header">
+        <h2>📋 Registros salvos</h2>
+      </div>
+      <div class="panel-body">
+
+        <!-- FILTROS -->
+        <div class="filters-bar">
+          <div class="field">
+            <label>Buscar (item / representante / orçamento)</label>
+            <input type="text" id="filter-search" placeholder="Pesquisar…" oninput="applyFilters()" />
+          </div>
+          <div class="field">
+            <label>Colaborador</label>
+            <input type="text" id="filter-colab" placeholder="Filtrar por colaborador…" oninput="applyFilters()" />
+          </div>
+          <div class="field">
+            <label>Status do prazo</label>
+            <select id="filter-status" onchange="applyFilters()">
+              <option value="">Todos</option>
+              <option value="ok">✅ Dentro do prazo</option>
+              <option value="warning">⚠️ Alerta (até 8 dias)</option>
+              <option value="danger">🔴 Prazo atingido</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Situação</label>
+            <select id="filter-archive" onchange="applyFilters()">
+              <option value="active">Ativos</option>
+              <option value="archived">📦 Arquivados</option>
+              <option value="all">Todos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>De</label>
+            <input type="date" id="filter-from" onchange="applyFilters()" />
+          </div>
+          <div class="field">
+            <label>Até</label>
+            <input type="date" id="filter-to" onchange="applyFilters()" />
+          </div>
+        </div>
+
+        <!-- TOOLBAR -->
+        <div class="records-toolbar">
+          <button class="btn btn-print" onclick="printTable()">🖨️ Imprimir</button>
+          <button class="btn btn-export" onclick="exportCSV()">📥 Exportar CSV</button>
+          <button class="btn btn-delete-toggle" id="btn-delete-toggle" onclick="toggleDeleteMode()">🗑️ Excluir registros</button>
+        </div>
+
+        <!-- BARRA DE EXCLUSÃO -->
+        <div id="delete-bar" style="display:none; align-items:center; gap:12px; flex-wrap:wrap; background:#fff0f0; border:1.5px solid #ffb3b3; border-radius:12px; padding:12px 18px; margin-bottom:16px;">
+          <span id="delete-count" style="font-weight:700; color:#b91c1c; font-size:0.92rem;">0 registro(s) selecionado(s)</span>
+          <div style="margin-left:auto; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="selectAllDelete()" style="font-size:0.85rem; padding:8px 16px;">☑️ Selecionar todos</button>
+            <button class="btn btn-outline" onclick="cancelDeleteMode()" style="font-size:0.85rem; padding:8px 16px;">✖ Cancelar</button>
+            <button class="btn btn-clear" id="btn-confirm-delete" onclick="confirmDeleteSelected()" style="font-size:0.85rem; padding:8px 16px;">🗑️ Excluir selecionados</button>
+          </div>
+        </div>
+
+        <!-- TABELA -->
+        <div class="table-wrap">
+          <table id="records-table">
+            <thead>
+              <tr>
+                <th id="th-check" style="display:none; width:40px; text-align:center;"></th>
+                <th style="width:80px;"></th>
+                <th>Data chegada</th>
+                <th>Item</th>
+                <th>Colaborador</th>
+                <th>Representante</th>
+                <th>Orçamento</th>
+                <th>Prazo limite</th>
+                <th>Status</th>
+                <th>Observações</th>
+              </tr>
+            </thead>
+            <tbody id="records-body">
+              <tr>
+                <td colspan="9">
+                  <div class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <p>Nenhum registro encontrado.</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ SEÇÃO: BUSCADOR DE ARQUIVOS ══ -->
+    <section id="section-files" style="display:none;">
+      <div class="file-finder">
+        <div class="file-finder-header">
+          <div class="ff-icon">🔍</div>
+          <div>
+            <h3>Buscador de arquivos</h3>
+            <p>Pesquise registros pelo número do orçamento ou nome do item para localizar o arquivo vinculado.</p>
+          </div>
+        </div>
+        <div class="file-finder-body">
+          <input type="text" id="file-search-input" placeholder="Digite o número do orçamento ou nome do item…" oninput="searchFile()" />
+          <button class="btn btn-search" onclick="searchFile()">🔍 Buscar</button>
+        </div>
+        <div id="file-result" class="file-result"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ══ MODAL EDIÇÃO ══ -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal-edit">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+      <span style="font-size:1.5rem;">✏️</span>
+      <h3>Editar registro</h3>
+    </div>
+    <p class="edit-subtitle">Altere os campos desejados e clique em Salvar alterações.</p>
+    <input type="hidden" id="edit-id" />
+    <div class="form-grid">
+      <div class="field">
+        <label for="edit-chegada">📅 Data que o frasco chegou</label>
+        <input type="date" id="edit-chegada" />
+      </div>
+      <div class="field">
+        <label for="edit-colaborador">👤 Colaborador que recebeu</label>
+        <input type="text" id="edit-colaborador" placeholder="Nome do colaborador" />
+      </div>
+      <div class="field full">
+        <label for="edit-item">🏷️ Nome do item</label>
+        <input type="text" id="edit-item" placeholder="Ex.: Frasco Âmbar 30ml" />
+      </div>
+      <div class="field">
+        <label for="edit-representante">🤝 Nome do representante</label>
+        <input type="text" id="edit-representante" placeholder="Nome do representante" />
+      </div>
+      <div class="field">
+        <label for="edit-orcamento">📄 Número do orçamento</label>
+        <input type="text" id="edit-orcamento" placeholder="Ex.: ORC-2024-001" />
+      </div>
+      <div class="field full">
+        <label for="edit-observacoes">📝 Observações</label>
+        <textarea id="edit-observacoes" placeholder="Informações adicionais…"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions" style="justify-content:flex-end; margin-top:28px;">
+      <button class="btn btn-outline" onclick="closeModal('modal-edit')">Cancelar</button>
+      <button class="btn btn-save" onclick="saveEdit()">💾 Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CONFIRM DELETE SELECTED ══ -->
+<div class="modal-overlay" id="modal-delete-selected">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <h3>Excluir registros?</h3>
+    <p id="modal-delete-msg">Os registros selecionados serão <strong>excluídos permanentemente</strong> do banco de dados. Esta ação não pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="btn btn-clear" onclick="doDeleteSelected()">Sim, excluir</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-delete-selected')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL CONFIRM CLEAR ══ -->
+<div class="modal-overlay" id="modal-clear">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <h3>Limpar campos?</h3>
+    <p>Todos os dados preenchidos no formulário serão apagados. Esta ação não pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="btn btn-clear" onclick="doClear()">Sim, limpar</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-clear')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL ARQUIVAR COM OBSERVAÇÃO ══ -->
+<div class="modal-overlay" id="modal-archive">
+  <div class="modal-edit" style="max-width:520px;">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+      <span style="font-size:1.5rem;">📦</span>
+      <h3>Arquivar registro</h3>
+    </div>
+    <p class="edit-subtitle">Descreva uma observação para ficar registrada no histórico deste arquivamento.</p>
+    <input type="hidden" id="archive-id" />
+    <div class="field full">
+      <label for="archive-observacao">📝 Observações do arquivamento</label>
+      <textarea id="archive-observacao" placeholder="Ex.: Frasco descartado, OP aberta, aguardando retorno do comercial, amostra devolvida…"></textarea>
+    </div>
+    <div class="modal-actions" style="justify-content:flex-end; margin-top:24px;">
+      <button class="btn btn-outline" onclick="cancelArchiveModal()">Cancelar</button>
+      <button class="btn btn-archive" onclick="confirmArchiveRecord()">📦 Arquivar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TOAST ══ -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  FIREBASE INIT
+// ═══════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyBmeBrLPCmPtUr-qSYOTrqq0xon5eUmr3M",
+  authDomain: "revisao-op.firebaseapp.com",
+  projectId: "revisao-op",
+  storageBucket: "revisao-op.firebasestorage.app",
+  messagingSenderId: "375390625759",
+  appId: "1:375390625759:web:dd6cb05325c0a5bcfdee6a"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const COLLECTION = 'frascos'; // coleção exclusiva, não interfere no sistema de OPs
+
+// ═══════════════════════════════════════════════
+//  ESTADO
+// ═══════════════════════════════════════════════
+let allRecords = [];
+
+// ═══════════════════════════════════════════════
+//  NAVEGAÇÃO
+// ═══════════════════════════════════════════════
+function showSection(name) {
+  ['form','records','files'].forEach(s => {
+    document.getElementById('section-' + s).style.display = 'none';
+    const btn = document.getElementById('nav-' + s);
+    if (btn) btn.classList.remove('active');
+  });
+  document.getElementById('section-' + name).style.display = 'block';
+  const btn = document.getElementById('nav-' + name);
+  if (btn) btn.classList.add('active');
+
+  if (name === 'records') loadRecords();
+}
+
+// ═══════════════════════════════════════════════
+//  PRAZO — helpers
+// ═══════════════════════════════════════════════
+function parseLocalDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function today() {
+  const t = new Date();
+  return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+}
+
+function deadlineStatus(arrivalStr) {
+  if (!arrivalStr) return { status: 'none', daysLeft: null };
+  const arrival  = parseLocalDate(arrivalStr);
+  const deadline = new Date(arrival); deadline.setDate(deadline.getDate() + 90);
+  const warn     = new Date(deadline); warn.setDate(warn.getDate() - 8);
+  const now      = today();
+  const daysLeft = Math.ceil((deadline - now) / 86400000);
+
+  if (now >= deadline) return { status: 'danger',  daysLeft };
+  if (now >= warn)     return { status: 'warning', daysLeft };
+  return { status: 'ok', daysLeft };
+}
+
+function formatDate(str) {
+  if (!str) return '—';
+  const [y, m, d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function addDays(str, days) {
+  const d = parseLocalDate(str);
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// ═══════════════════════════════════════════════
+//  ALERTA VIVO NO TOPO DO FORM
+// ═══════════════════════════════════════════════
+const dateInput    = document.getElementById('data-chegada');
+const statusBadge  = document.getElementById('statusBadge');
+const banner       = document.getElementById('deadlineBanner');
+const bannerIcon   = document.getElementById('bannerIcon');
+const bannerTitle  = document.getElementById('bannerTitle');
+const bannerDesc   = document.getElementById('bannerDesc');
+const bannerText   = document.getElementById('bannerText');
+const daysPill     = document.getElementById('daysPill');
+
+function updateDeadlineUI() {
+  const val = dateInput.value;
+  const { status, daysLeft } = deadlineStatus(val);
+
+  statusBadge.className = 'status-badge';
+  banner.className = 'deadline-banner';
+  bannerText.className = 'banner-text';
+
+  if (!val || status === 'none') {
+    statusBadge.textContent = '';
+    statusBadge.style.display = 'none';
+    return;
+  }
+
+  statusBadge.style.display = '';
+
+  if (status === 'danger') {
+    statusBadge.className = 'status-badge danger';
+    statusBadge.textContent = '🔴 Prazo atingido';
+    banner.classList.add('danger');
+    bannerIcon.textContent = '🚨';
+    bannerTitle.textContent = 'PRAZO ATINGIDO — FRASCO DEVE SER DESCARTADO';
+    bannerDesc.textContent = `Este frasco ultrapassou os 3 meses. Descarte imediato necessário.`;
+    bannerText.classList.add('danger');
+    daysPill.className = 'days-pill danger';
+    daysPill.textContent = `${Math.abs(daysLeft)} dias em atraso`;
+  } else if (status === 'warning') {
+    statusBadge.className = 'status-badge warning';
+    statusBadge.textContent = `⚠️ Faltam ${daysLeft} dias`;
+    banner.classList.add('warning');
+    bannerIcon.textContent = '⚠️';
+    bannerTitle.textContent = 'Atenção — prazo se aproximando';
+    bannerDesc.textContent = `Abra a Ordem de Produção em até ${daysLeft} dias para não perder o frasco.`;
+    bannerText.classList.add('warning');
+    daysPill.className = 'days-pill warning';
+    daysPill.textContent = `${daysLeft} dias restantes`;
+  } else {
+    statusBadge.className = 'status-badge';
+    statusBadge.textContent = `✅ ${daysLeft} dias restantes`;
+  }
+}
+
+
+
+dateInput.addEventListener('change', updateDeadlineUI);
+updateDeadlineUI();
+
+// ═══════════════════════════════════════════════
+//  SALVAR
+// ═══════════════════════════════════════════════
+async function saveRecord() {
+  const chegada      = document.getElementById('data-chegada').value;
+  const colaborador  = document.getElementById('colaborador').value.trim();
+  const item         = document.getElementById('item').value.trim();
+  const representante = document.getElementById('representante').value.trim();
+  const orcamento    = document.getElementById('orcamento').value.trim();
+  const observacoes  = document.getElementById('observacoes').value.trim();
+
+  if (!chegada || !item || !colaborador) {
+    showToast('Preencha ao menos: data de chegada, item e colaborador.', true);
+    return;
+  }
+
+  const prazoLimite = addDays(chegada, 90);
+
+  try {
+    await db.collection(COLLECTION).add({
+      chegada,
+      colaborador,
+      item,
+      representante,
+      orcamento,
+      observacoes,
+      prazoLimite,
+      criadoEm: firebase.firestore.FieldValue.serverTimestamp(),
+      arquivado: false
+    });
+    showToast('✅ Registro salvo com sucesso!');
+    doClearFields();
+  } catch (e) {
+    console.error(e);
+    showToast('Erro ao salvar. Tente novamente.', true);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  CARREGAR REGISTROS
+// ═══════════════════════════════════════════════
+async function loadRecords() {
+  try {
+    const snap = await db.collection(COLLECTION).orderBy('criadoEm', 'desc').get();
+    allRecords = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    applyFilters();
+  } catch (e) {
+    console.error(e);
+    showToast('Erro ao carregar registros.', true);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  FILTROS
+// ═══════════════════════════════════════════════
+function applyFilters() {
+  const search  = document.getElementById('filter-search').value.toLowerCase();
+  const colab   = document.getElementById('filter-colab').value.toLowerCase();
+  const status  = document.getElementById('filter-status').value;
+  const archive = document.getElementById('filter-archive') ? document.getElementById('filter-archive').value : 'active';
+  const fromVal = document.getElementById('filter-from').value;
+  const toVal   = document.getElementById('filter-to').value;
+
+  let filtered = allRecords.filter(r => {
+    const { status: st } = deadlineStatus(r.chegada);
+
+    const matchSearch = !search ||
+      (r.item || '').toLowerCase().includes(search) ||
+      (r.representante || '').toLowerCase().includes(search) ||
+      (r.orcamento || '').toLowerCase().includes(search);
+
+    const matchColab  = !colab  || (r.colaborador || '').toLowerCase().includes(colab);
+    const isArchived  = r.arquivado === true;
+    const matchArchive = archive === 'all' || (archive === 'archived' ? isArchived : !isArchived);
+    const matchStatus = !status || (!isArchived && st === status);
+    const matchFrom   = !fromVal || r.chegada >= fromVal;
+    const matchTo     = !toVal   || r.chegada <= toVal;
+
+    return matchSearch && matchColab && matchArchive && matchStatus && matchFrom && matchTo;
+  });
+
+  renderTable(filtered);
+}
+
+function clearFilters() {
+  ['filter-search','filter-colab','filter-from','filter-to'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('filter-status').value = '';
+  if (document.getElementById('filter-archive')) document.getElementById('filter-archive').value = 'active';
+  applyFilters();
+}
+
+// ═══════════════════════════════════════════════
+//  RENDERIZAR TABELA
+// ═══════════════════════════════════════════════
+function renderTable(records) {
+  const tbody = document.getElementById('records-body');
+
+  if (!records.length) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">📭</div><p>Nenhum registro encontrado.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = records.map(r => {
+    const { status, daysLeft } = deadlineStatus(r.chegada);
+
+    const isArchived = r.arquivado === true;
+    let badgeHTML = '';
+    if (isArchived) {
+      badgeHTML = `<span class="td-badge archived">📦 ARQUIVADO</span>`;
+    } else if (status === 'danger') {
+      badgeHTML = `<span class="td-badge danger"><span class="td-dot danger"></span>Prazo atingido</span>`;
+    } else if (status === 'warning') {
+      badgeHTML = `<span class="td-badge warning"><span class="td-dot warning"></span>Faltam ${daysLeft} dias</span>`;
+    } else {
+      badgeHTML = `<span class="td-badge ok"><span class="td-dot ok"></span>${daysLeft} dias restantes</span>`;
+    }
+
+    const actionButton = isArchived
+      ? `<button class="btn-row btn-restore-row" onclick="restoreRecord('${r.id}')">🔄 Restaurar</button>`
+      : `<button class="btn-row btn-archive-row" onclick="archiveRecord('${r.id}')">📦 Arquivar</button>`;
+
+    const checkCell = deleteMode
+      ? `<td style="text-align:center;vertical-align:middle;"><input type="checkbox" class="delete-cb" data-id="${r.id}" style="width:18px;height:18px;cursor:pointer;accent-color:#ef4444;" onchange="toggleSelectRecord('${r.id}', this)" ${selectedIds.has(r.id) ? 'checked' : ''}></td>`
+      : `<td style="display:none;"></td>`;
+
+    return `<tr class="${isArchived ? 'row-archived' : ''}">
+      ${checkCell}
+      <td style="display:flex;gap:6px;flex-wrap:wrap;min-width:160px"><button class="btn-row btn-edit-row" onclick='openEditModal(${JSON.stringify(r)})'>✏️ Editar</button>${actionButton}</td>
+      <td>${formatDate(r.chegada)}</td>
+      <td><strong>${r.item || '—'}</strong></td>
+      <td>${r.colaborador || '—'}</td>
+      <td>${r.representante || '—'}</td>
+      <td>${r.orcamento || '—'}</td>
+      <td>${formatDate(r.prazoLimite)}</td>
+      <td>${badgeHTML}</td>
+      <td style="max-width:220px;white-space:normal;font-size:0.85rem;color:var(--muted)">
+        ${r.observacoes || '—'}
+        ${isArchived && r.obsArquivamento ? `<br><br><strong style="color:#334155">📦 Obs. arquivamento:</strong><br>${r.obsArquivamento}` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  IMPRIMIR
+// ═══════════════════════════════════════════════
+function printTable() {
+  window.print();
+}
+
+// ═══════════════════════════════════════════════
+//  EXPORTAR CSV
+// ═══════════════════════════════════════════════
+function exportCSV() {
+  const search  = document.getElementById('filter-search').value.toLowerCase();
+  const colab   = document.getElementById('filter-colab').value.toLowerCase();
+  const status  = document.getElementById('filter-status').value;
+  const archive = document.getElementById('filter-archive') ? document.getElementById('filter-archive').value : 'active';
+  const fromVal = document.getElementById('filter-from').value;
+  const toVal   = document.getElementById('filter-to').value;
+
+  let filtered = allRecords.filter(r => {
+    const { status: st } = deadlineStatus(r.chegada);
+    const matchSearch = !search ||
+      (r.item || '').toLowerCase().includes(search) ||
+      (r.representante || '').toLowerCase().includes(search) ||
+      (r.orcamento || '').toLowerCase().includes(search);
+    const matchColab  = !colab  || (r.colaborador || '').toLowerCase().includes(colab);
+    const isArchived  = r.arquivado === true;
+    const matchArchive = archive === 'all' || (archive === 'archived' ? isArchived : !isArchived);
+    const matchStatus = !status || (!isArchived && st === status);
+    const matchFrom   = !fromVal || r.chegada >= fromVal;
+    const matchTo     = !toVal   || r.chegada <= toVal;
+    return matchSearch && matchColab && matchArchive && matchStatus && matchFrom && matchTo;
+  });
+
+  const headers = ['Data Chegada','Item','Colaborador','Representante','Orçamento','Prazo Limite','Status','Observações'];
+  const rows = filtered.map(r => {
+    const { status, daysLeft } = deadlineStatus(r.chegada);
+    const statusLabel = r.arquivado === true ? 'ARQUIVADO' : (status === 'danger' ? 'Prazo atingido' : status === 'warning' ? `Faltam ${daysLeft} dias` : `${daysLeft} dias restantes`);
+    return [
+      formatDate(r.chegada),
+      r.item || '',
+      r.colaborador || '',
+      r.representante || '',
+      r.orcamento || '',
+      formatDate(r.prazoLimite),
+      statusLabel,
+      (r.observacoes || '').replace(/\n/g,' ')
+    ].map(v => `"${v}"`).join(',');
+  });
+
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `frascos_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 CSV exportado!');
+}
+
+// ═══════════════════════════════════════════════
+//  BUSCADOR DE ARQUIVOS
+// ═══════════════════════════════════════════════
+async function searchFile() {
+  const query = document.getElementById('file-search-input').value.trim().toLowerCase();
+  const resultEl = document.getElementById('file-result');
+
+  if (!query) { resultEl.classList.remove('show'); return; }
+
+  try {
+    const snap = await db.collection(COLLECTION).get();
+    const matches = snap.docs
+      .map(d => ({ id: d.id, ...d.data() }))
+      .filter(r =>
+        (r.item || '').toLowerCase().includes(query) ||
+        (r.orcamento || '').toLowerCase().includes(query)
+      );
+
+    if (!matches.length) {
+      resultEl.innerHTML = `<span style="color:var(--danger)">❌ Nenhum registro encontrado para "<strong>${query}</strong>".</span>`;
+    } else {
+      resultEl.innerHTML = matches.map(r => {
+        const { status, daysLeft } = deadlineStatus(r.chegada);
+        const isArchived = r.arquivado === true;
+        const statusLabel = isArchived ? '📦 ARQUIVADO' : (status === 'danger' ? '🔴 Prazo atingido' : status === 'warning' ? `⚠️ Faltam ${daysLeft} dias` : `✅ ${daysLeft} dias restantes`);
+        const boxStyle = isArchived ? 'background:#f8fafc;border:1px solid #cbd5e1' : 'background:#f0f7ff;border:1px solid #c8dff5';
+        return `<div style="margin-bottom:10px;padding:12px 14px;${boxStyle};border-radius:10px">
+          <strong>📦 ${r.item || '—'}</strong> · Orçamento: <strong>${r.orcamento || '—'}</strong><br>
+          <span style="font-size:0.85rem;color:var(--muted)">Chegada: ${formatDate(r.chegada)} · Colaborador: ${r.colaborador || '—'} · <strong>${statusLabel}</strong></span>
+          ${isArchived ? `<br><span style="font-size:0.85rem;color:#475569">Este registro está arquivado. Use a tela de registros em situação “Arquivados” para restaurar.</span>` : ''}
+          ${r.observacoes ? `<br><span style="font-size:0.85rem;color:#555">📝 ${r.observacoes}</span>` : ''}
+          ${isArchived && r.obsArquivamento ? `<br><span style="font-size:0.85rem;color:#334155"><strong>📦 Obs. arquivamento:</strong> ${r.obsArquivamento}</span>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    resultEl.classList.add('show');
+  } catch(e) {
+    console.error(e);
+    resultEl.innerHTML = `<span style="color:var(--danger)">Erro ao buscar.</span>`;
+    resultEl.classList.add('show');
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  LIMPAR CAMPOS
+// ═══════════════════════════════════════════════
+function confirmClear() {
+  document.getElementById('modal-clear').classList.add('show');
+}
+
+function doClear() {
+  closeModal('modal-clear');
+  doClearFields();
+  showToast('Campos limpos.');
+}
+
+function doClearFields() {
+  ['data-chegada','colaborador','item','representante','orcamento','observacoes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  updateDeadlineUI();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 3200);
+}
+
+
+// ═══════════════════════════════════════════════
+//  ARQUIVAMENTO
+// ═══════════════════════════════════════════════
+let pendingArchiveId = null;
+
+function archiveRecord(id) {
+  pendingArchiveId = id;
+  document.getElementById('archive-id').value = id;
+  document.getElementById('archive-observacao').value = '';
+  document.getElementById('modal-archive').classList.add('show');
+  setTimeout(() => document.getElementById('archive-observacao').focus(), 100);
+}
+
+function cancelArchiveModal() {
+  pendingArchiveId = null;
+  document.getElementById('archive-id').value = '';
+  document.getElementById('archive-observacao').value = '';
+  closeModal('modal-archive');
+}
+
+async function confirmArchiveRecord() {
+  const id = document.getElementById('archive-id').value || pendingArchiveId;
+  const obsArquivamento = document.getElementById('archive-observacao').value.trim();
+
+  if (!id) {
+    showToast('Registro não identificado para arquivar.', true);
+    return;
+  }
+
+  if (!obsArquivamento) {
+    showToast('Informe uma observação para arquivar este registro.', true);
+    return;
+  }
+
+  try {
+    await db.collection(COLLECTION).doc(id).update({
+      arquivado: true,
+      obsArquivamento,
+      arquivadoEm: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast('📦 Registro arquivado com observação.');
+    cancelArchiveModal();
+    loadRecords();
+  } catch(e) {
+    console.error(e);
+    showToast('Erro ao arquivar registro.', true);
+  }
+}
+
+async function restoreRecord(id) {
+  if (!confirm('Restaurar este registro para a lista principal?')) return;
+  try {
+    await db.collection(COLLECTION).doc(id).update({
+      arquivado: false,
+      restauradoEm: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast('🔄 Registro restaurado.');
+    loadRecords();
+  } catch(e) {
+    console.error(e);
+    showToast('Erro ao restaurar registro.', true);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+//  EDIÇÃO DE REGISTRO
+// ═══════════════════════════════════════════════
+function openEditModal(r) {
+  document.getElementById('edit-id').value          = r.id;
+  document.getElementById('edit-chegada').value     = r.chegada    || '';
+  document.getElementById('edit-colaborador').value = r.colaborador || '';
+  document.getElementById('edit-item').value        = r.item        || '';
+  document.getElementById('edit-representante').value = r.representante || '';
+  document.getElementById('edit-orcamento').value   = r.orcamento   || '';
+  document.getElementById('edit-observacoes').value = r.observacoes  || '';
+  document.getElementById('modal-edit').classList.add('show');
+}
+
+async function saveEdit() {
+  const id            = document.getElementById('edit-id').value;
+  const chegada       = document.getElementById('edit-chegada').value;
+  const colaborador   = document.getElementById('edit-colaborador').value.trim();
+  const item          = document.getElementById('edit-item').value.trim();
+  const representante = document.getElementById('edit-representante').value.trim();
+  const orcamento     = document.getElementById('edit-orcamento').value.trim();
+  const observacoes   = document.getElementById('edit-observacoes').value.trim();
+
+  if (!chegada || !item || !colaborador) {
+    showToast('Preencha ao menos: data de chegada, item e colaborador.', true);
+    return;
+  }
+
+  const prazoLimite = addDays(chegada, 90);
+
+  try {
+    await db.collection(COLLECTION).doc(id).update({ chegada, colaborador, item, representante, orcamento, observacoes, prazoLimite });
+    showToast('✅ Registro atualizado com sucesso!');
+    closeModal('modal-edit');
+    loadRecords();
+  } catch(e) {
+    console.error(e);
+    showToast('Erro ao salvar alterações.', true);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  MODO EXCLUSÃO
+// ═══════════════════════════════════════════════
+let deleteMode = false;
+let selectedIds = new Set();
+
+function toggleDeleteMode() {
+  deleteMode = !deleteMode;
+  selectedIds.clear();
+  const bar = document.getElementById('delete-bar');
+  const thCheck = document.getElementById('th-check');
+  const btn = document.getElementById('btn-delete-toggle');
+  if (deleteMode) {
+    bar.style.display = 'flex';
+    thCheck.style.display = 'table-cell';
+    btn.classList.add('active');
+    btn.textContent = '✖ Sair do modo exclusão';
+  } else {
+    bar.style.display = 'none';
+    thCheck.style.display = 'none';
+    btn.classList.remove('active');
+    btn.innerHTML = '🗑️ Excluir registros';
+  }
+  updateDeleteCount();
+  applyFilters();
+}
+
+function cancelDeleteMode() {
+  deleteMode = false;
+  selectedIds.clear();
+  document.getElementById('delete-bar').style.display = 'none';
+  document.getElementById('th-check').style.display = 'none';
+  const btn = document.getElementById('btn-delete-toggle');
+  btn.classList.remove('active');
+  btn.innerHTML = '🗑️ Excluir registros';
+  applyFilters();
+}
+
+function toggleSelectRecord(id, cb) {
+  if (cb.checked) selectedIds.add(id);
+  else selectedIds.delete(id);
+  updateDeleteCount();
+}
+
+function selectAllDelete() {
+  document.querySelectorAll('.delete-cb').forEach(cb => {
+    cb.checked = true;
+    selectedIds.add(cb.dataset.id);
+  });
+  updateDeleteCount();
+}
+
+function updateDeleteCount() {
+  document.getElementById('delete-count').textContent = selectedIds.size + ' registro(s) selecionado(s)';
+  document.getElementById('btn-confirm-delete').disabled = selectedIds.size === 0;
+}
+
+function confirmDeleteSelected() {
+  if (selectedIds.size === 0) return;
+  document.getElementById('modal-delete-selected').classList.add('show');
+}
+
+async function doDeleteSelected() {
+  closeModal('modal-delete-selected');
+  try {
+    const batch = db.batch();
+    selectedIds.forEach(id => batch.delete(db.collection(COLLECTION).doc(id)));
+    await batch.commit();
+    showToast('✅ ' + selectedIds.size + ' registro(s) excluído(s).');
+    cancelDeleteMode();
+    loadRecords();
+  } catch(e) {
+    console.error(e);
+    showToast('Erro ao excluir registros.', true);
+  }
+}
+
+showSection('form');
+</script>
+
+</body>
+</html>
